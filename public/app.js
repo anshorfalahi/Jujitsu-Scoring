@@ -1,4 +1,4 @@
-const socket = io();
+const socket = io({ transports: ["websocket"] });
 let state = null;
 
 const $ = id => document.getElementById(id);
@@ -16,6 +16,11 @@ function setView(v){
   else history.replaceState({}, "", location.pathname);
 }
 function timerAction(a){emit("timer",a)}
+function setTimerManual(){
+  const mins = parseInt($("timerMins").value) || 0;
+  const secs = parseInt($("timerSecs").value) || 0;
+  emit("timer", { action: "set", value: mins * 60 + secs });
+}
 function medical(a){emit("medical",a)}
 function score(c,k,s=null){emit("score",{corner:c,kind:k,section:s})}
 function removeScore(c){emit("removeScore",{corner:c})}
@@ -36,7 +41,17 @@ function render(){
   $("redScore").textContent=state.red.score;
   $("blueScore").textContent=state.blue.score;
   $("timer").textContent=fmt(state.timer.remaining);
-  $("timerLabel").textContent=state.timer.medical ? "MEDICAL TIME" : (state.timer.running ? "RUNNING" : "MATCH TIME");
+  $("timerLabel").textContent=state.timer.running ? "RUNNING" : "MATCH TIME";
+  $("medicalTimer").textContent=fmt(state.medicalTimer.remaining);
+
+  if (state.osaekomi.active) {
+    $("osaekomiTimer").textContent=state.osaekomi.remaining;
+    $("osaekomiTimer").className=`sub-timer osaekomi-timer osaekomi-active ${state.osaekomi.corner}`;
+  } else {
+    $("osaekomiTimer").textContent="0";
+    $("osaekomiTimer").className="sub-timer osaekomi-timer";
+  }
+
   $("fightingTab").classList.toggle("active",state.type==="fighting");
   $("newazaTab").classList.toggle("active",state.type==="newaza");
   $("redChallenge").textContent=state.red.challenge?1:0;
@@ -81,11 +96,10 @@ function newazaControls(c){
   return `<button onclick="score('${c}','two')">+2</button><button onclick="score('${c}','three')">+3</button><button onclick="score('${c}','four')">+4</button><button onclick="score('${c}','advantage')">ADV +1</button><button onclick="score('${c}','penalty')">PENALTY</button><button onclick="submission('${c}')">SUBMISSION WIN</button>`;
 }
 function osaekomiHTML(){
-  return `<h3>OSAEKOMI — 15 SECONDS = +2 POINTS</h3><div class="special-grid">
+  return `<h3>OSAEKOMI OPTIONS</h3><div class="special-grid">
     <button onclick="osaekomi('start','red')">START RED</button>
     <button onclick="osaekomi('start','blue')">START BLUE</button>
     <button onclick="osaekomi('stop')">STOP</button>
-    <button disabled>${state.osaekomi.active?cornerName(state.osaekomi.corner)+" ":""}${state.osaekomi.remaining}s</button>
   </div>`;
 }
 function newazaSpecial(){

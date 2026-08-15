@@ -30,10 +30,30 @@
         <div id="timerLabel">MATCH TIME</div>
         <div class="timer-buttons">
           <button onclick="timerAction('toggle')">START / PAUSE</button>
-          <button onclick="timerAction('reset')">RESET TIME</button>
-          <button onclick="medical('start')">MEDICAL 2:00</button>
+          <button onclick="timerAction('reset')">RESET</button>
+        </div>
+        <div class="edit-timer">
+          <input type="number" id="timerMins" min="0" placeholder="Min" style="width: 50px;"> :
+          <input type="number" id="timerSecs" min="0" max="59" placeholder="Sec" style="width: 50px;">
+          <button onclick="setTimerManual()">SET</button>
         </div>
       </div>
+
+      <div class="sub-timers">
+        <div class="sub-timer-card">
+          <div id="medicalTimer" class="sub-timer">02:00</div>
+          <div>MEDICAL</div>
+          <div class="timer-buttons">
+            <button onclick="medical('toggle')">START / PAUSE</button>
+            <button onclick="medical('reset')">RESET</button>
+          </div>
+        </div>
+        <div class="sub-timer-card">
+          <div id="osaekomiTimer" class="sub-timer osaekomi-timer">0</div>
+          <div>OSAEKOMI</div>
+        </div>
+      </div>
+
     </section>
 
     <section class="scoreboard">

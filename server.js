@@ -39,7 +39,8 @@ const initialState = () => ({
   },
   advantage: { red: 0, blue: 0 },
   penalties: { red: 0, blue: 0 },
-  timer: { running: false, remaining: 180, medical: false },
+  timer: { running: false, remaining: 180 },
+  medicalTimer: { running: false, remaining: 120 },
   osaekomi: { active: false, corner: null, remaining: 0 },
   winner: null,
   reason: null,
@@ -72,6 +73,7 @@ function endMatch(winner, reason) {
   state.winner = winner;
   state.reason = reason;
   state.timer.running = false;
+  state.medicalTimer.running = false;
   state.osaekomi.active = false;
   broadcast();
 }
@@ -123,22 +125,24 @@ io.on("connection", socket => {
     broadcast();
   });
 
-  socket.on("timer", action => {
-    if (action === "toggle") state.timer.running = !state.timer.running;
-    if (action === "reset") { state.timer.running = false; setDuration(); }
+  socket.on("timer", payload => {
+    if (typeof payload === 'string') {
+      const action = payload;
+      if (action === "toggle") state.timer.running = !state.timer.running;
+      if (action === "reset") { state.timer.running = false; setDuration(); }
+    } else if (typeof payload === 'object') {
+      const { action, value } = payload;
+      if (action === "set") {
+        state.timer.running = false;
+        state.timer.remaining = Math.max(0, value);
+      }
+    }
     broadcast();
   });
 
   socket.on("medical", action => {
-    if (action === "start") {
-      state.timer.medical = true;
-      state.timer.running = true;
-      state.timer.remaining = 120;
-    } else if (action === "stop") {
-      state.timer.medical = false;
-      state.timer.running = false;
-      setDuration();
-    }
+    if (action === "toggle") state.medicalTimer.running = !state.medicalTimer.running;
+    if (action === "reset") { state.medicalTimer.running = false; state.medicalTimer.remaining = 120; }
     broadcast();
   });
 
@@ -220,7 +224,6 @@ setInterval(() => {
     changed = true;
     if (state.timer.remaining <= 0) {
       state.timer.running = false;
-      state.timer.medical = false;
       if (state.type === "fighting" || state.type === "newaza") {
         const winner = state.red.score === state.blue.score
           ? null
@@ -230,6 +233,14 @@ setInterval(() => {
           state.reason = "TIME";
         }
       }
+    }
+  }
+
+  if (state.medicalTimer.running && state.medicalTimer.remaining > 0) {
+    state.medicalTimer.remaining--;
+    changed = true;
+    if (state.medicalTimer.remaining <= 0) {
+      state.medicalTimer.running = false;
     }
   }
 
