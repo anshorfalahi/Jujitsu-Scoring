@@ -22,8 +22,7 @@ const initialState = () => ({
     shido: 0,
     chui: 0,
     challenge: true,
-    sections: [0, 0, 0],
-    osaekomi: 0
+    sections: [0, 0, 0]
   },
   blue: {
     name: "BLUE",
@@ -54,7 +53,7 @@ function opponent(corner) { return corner === "red" ? "blue" : "red"; }
 function recomputeScore(corner) {
   const p = state[corner];
   const sectionTotal = p.sections.reduce((a, b) => a + b, 0);
-  const base = p.waza + p.ippon * 2 + p.perfect * 3 + sectionTotal + p.osaekomi;
+  const base = p.waza + p.ippon * 2 + p.perfect * 3 + sectionTotal;
   const penaltyAward = state[opponent(corner)].shido + state[opponent(corner)].chui * 3;
   p.score = base + penaltyAward;
 }
@@ -82,6 +81,17 @@ function checkFightingRules(corner) {
   const p = state[corner];
   if (p.chui >= 2) return endMatch(opponent(corner), "2 CHUI — automatic win");
   if (p.sections.every(v => v >= 2)) return endMatch(corner, "FULL IPPON — Parts 1, 2 & 3");
+}
+
+function addFightingScore(corner, kind, section) {
+  const p = state[corner];
+  if (["waza", "ippon", "perfect"].includes(kind)) {
+    p[kind]++;
+    if (Number.isInteger(section) && section >= 0 && section < 3) {
+      p.sections[section] = Math.max(p.sections[section], kind === "waza" ? 1 : kind === "ippon" ? 2 : 3);
+    }
+  }
+  checkFightingRules(corner);
 }
 
 function checkNewazaRules(corner) {
@@ -152,10 +162,7 @@ io.on("connection", socket => {
 
     if (state.type === "fighting") {
       if (["waza", "ippon", "perfect"].includes(kind)) {
-        p[kind]++;
-        if (Number.isInteger(section) && section >= 0 && section < 3) {
-          p.sections[section] = Math.max(p.sections[section], kind === "waza" ? 1 : kind === "ippon" ? 2 : 3);
-        }
+        addFightingScore(corner, kind, section);
       }
       if (kind === "shido") {
         p.shido++;
@@ -163,9 +170,12 @@ io.on("connection", socket => {
           p.shido -= 3;
           p.chui++;
         }
+        checkFightingRules(corner);
       }
-      if (kind === "chui") p.chui++;
-      checkFightingRules(corner);
+      if (kind === "chui") {
+        p.chui++;
+        checkFightingRules(corner);
+      }
     } else {
       if (["two", "three", "four"].includes(kind)) p.score += Number(kind);
       if (kind === "advantage") state.advantage[corner]++;
@@ -191,6 +201,15 @@ io.on("connection", socket => {
     if (action === "start" && ["red", "blue"].includes(corner)) {
       state.osaekomi = { active: true, corner, remaining: 15 };
     } else if (action === "stop") {
+      if (state.osaekomi.active) {
+        const c = state.osaekomi.corner;
+        const elapsed = 15 - state.osaekomi.remaining;
+
+        if (elapsed >= 10 && elapsed <= 14) {
+          state.timer.running = false;
+          addFightingScore(c, "waza", 2);
+        }
+      }
       state.osaekomi = { active: false, corner: null, remaining: 0 };
     }
     broadcast();
@@ -249,7 +268,8 @@ setInterval(() => {
     changed = true;
     if (state.osaekomi.remaining <= 0) {
       const c = state.osaekomi.corner;
-      state[c].osaekomi += 2;
+      state.timer.running = false;
+      addFightingScore(c, "ippon", 2);
       state.osaekomi = { active: false, corner: null, remaining: 0 };
     }
   }
