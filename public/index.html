@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jiu-Jitsu Scoring System</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">JIU-JITSU</div>
+      <h1>SCORING SYSTEM</h1>
+    </div>
+    <div class="top-actions">
+      <label>Match <input id="matchNumber" value="01"></label>
+      <button class="ghost" onclick="setView('display')">Public Display</button>
+      <button class="danger" onclick="resetMatch()">RESET MATCH</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="mode-tabs">
+        <button id="fightingTab" class="active" onclick="setType('fighting')">FIGHTING SYSTEM <span>3:00</span></button>
+        <button id="newazaTab" onclick="setType('newaza')">NEWAZA <span>5:00</span></button>
+      </div>
+      <div class="timer-card">
+        <div id="timer" class="timer">03:00</div>
+        <div id="timerLabel">MATCH TIME</div>
+        <div class="timer-buttons">
+          <button onclick="timerAction('toggle')">START / PAUSE</button>
+          <button onclick="timerAction('reset')">RESET TIME</button>
+          <button onclick="medical('start')">MEDICAL 2:00</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="scoreboard">
+      <article class="corner red">
+        <div class="corner-head">
+          <input id="redName" value="RED" onchange="saveNames()">
+          <span>RED CORNER</span>
+        </div>
+        <div id="redScore" class="big-score">0</div>
+        <div class="stats" id="redStats"></div>
+        <div id="redSections" class="sections"></div>
+        <div id="redControls" class="controls"></div>
+        <div class="corner-actions">
+          <button onclick="challenge('red')">CHALLENGE <b id="redChallenge">1</b></button>
+          <button onclick="declareWinner('red')">WINNER RED</button>
+          <button onclick="removeScore('red')">−1 SCORE</button>
+        </div>
+      </article>
+
+      <div class="versus">VS</div>
+
+      <article class="corner blue">
+        <div class="corner-head">
+          <input id="blueName" value="BLUE" onchange="saveNames()">
+          <span>BLUE CORNER</span>
+        </div>
+        <div id="blueScore" class="big-score">0</div>
+        <div class="stats" id="blueStats"></div>
+        <div id="blueSections" class="sections"></div>
+        <div id="blueControls" class="controls"></div>
+        <div class="corner-actions">
+          <button onclick="challenge('blue')">CHALLENGE <b id="blueChallenge">1</b></button>
+          <button onclick="declareWinner('blue')">WINNER BLUE</button>
+          <button onclick="removeScore('blue')">−1 SCORE</button>
+        </div>
+      </article>
+    </section>
+
+    <section id="special" class="special"></section>
+    <section id="winnerBanner" class="winner hidden"></section>
+  </main>
+
+  <footer>Real-time synchronized • Admin + Public Display • Socket.IO</footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
