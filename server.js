@@ -52,8 +52,7 @@ function opponent(corner) { return corner === "red" ? "blue" : "red"; }
 
 function recomputeScore(corner) {
   const p = state[corner];
-  const sectionTotal = p.sections.reduce((a, b) => a + b, 0);
-  const base = p.waza + p.ippon * 2 + p.perfect * 3 + sectionTotal;
+  const base = p.waza + p.ippon * 2 + p.perfect * 3;
   const penaltyAward = state[opponent(corner)].shido + state[opponent(corner)].chui * 3;
   p.score = base + penaltyAward;
 }
@@ -190,9 +189,35 @@ io.on("connection", socket => {
     broadcast();
   });
 
-  socket.on("removeScore", ({ corner, amount = 1 }) => {
+  socket.on("removeScore", ({ corner, kind, section }) => {
     if (!["red", "blue"].includes(corner) || state.winner) return;
-    state[corner].score = Math.max(0, state[corner].score - Number(amount || 1));
+
+    if (state.type === "fighting") {
+      const p = state[corner];
+      if (["waza", "ippon", "perfect"].includes(kind)) {
+        if (p[kind] > 0) p[kind]--;
+        // For visual sections, we cannot easily undo the max tracking, but it doesn't affect score calculation anymore.
+      } else if (kind === "shido") {
+        if (p.shido > 0) p.shido--;
+        else if (p.chui > 0) {
+          p.chui--;
+          p.shido = 2;
+        }
+      } else if (kind === "chui") {
+        if (p.chui > 0) p.chui--;
+      }
+    } else {
+      if (kind === "advantage") {
+        if (state.advantage[corner] > 0) state.advantage[corner]--;
+      } else if (kind === "penalty") {
+        if (state.penalties[corner] > 0) state.penalties[corner]--;
+        // Reversing penalty effects is complex; a full reset may be safer in production Newaza mistakes,
+        // but basic decrement provided.
+      } else {
+        // generic point deduction
+        state[corner].score = Math.max(0, state[corner].score - 1);
+      }
+    }
     broadcast();
   });
 
@@ -207,7 +232,7 @@ io.on("connection", socket => {
 
         if (elapsed >= 10 && elapsed <= 14) {
           state.timer.running = false;
-          addFightingScore(c, "waza", 2);
+          addFightingScore(c, "waza", 0);
         }
       }
       state.osaekomi = { active: false, corner: null, remaining: 0 };

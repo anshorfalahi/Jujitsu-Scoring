@@ -23,7 +23,7 @@ function setTimerManual(){
 }
 function medical(a){emit("medical",a)}
 function score(c,k,s=null){emit("score",{corner:c,kind:k,section:s})}
-function removeScore(c){emit("removeScore",{corner:c})}
+function removeScore(c,k,s=null){emit("removeScore",{corner:c,kind:k,section:s})}
 function challenge(c){emit("challenge",c)}
 function declareWinner(c){emit("winner",c)}
 function submission(c){emit("submission",c)}
@@ -87,13 +87,18 @@ function sectionsHTML(c){
   return p.sections.map((v,i)=>`<div class="section"><strong>PART ${i+1}</strong><span class="pill">${v>=3?"IPPON SEMPURNA":v>=2?"IPPON":v>=1?"WAZA-ARI":"—"}</span></div>`).join("");
 }
 function fightingControls(c){
-  return [0,1,2].map(i=>`<button onclick="score('${c}','waza',${i})">P${i+1} WAZA +1</button>`).join("")+
-    [0,1,2].map(i=>`<button onclick="score('${c}','ippon',${i})">P${i+1} IPPON +2</button>`).join("")+
-    [0,1,2].map(i=>`<button onclick="score('${c}','perfect',${i})">P${i+1} PERFECT +3</button>`).join("")+
-    `<button onclick="score('${c}','shido')">SHIDO +1 OPP</button><button onclick="score('${c}','chui')">CHUI +3 OPP</button>`;
+  return [0,1,2].map(i=>`<div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','waza',${i})">-1</button><button onclick="score('${c}','waza',${i})">P${i+1} WAZA +1</button></div>`).join("")+
+    [0,1,2].map(i=>`<div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','ippon',${i})">-1</button><button onclick="score('${c}','ippon',${i})">P${i+1} IPPON +2</button></div>`).join("")+
+    [0,1,2].map(i=>`<div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','perfect',${i})">-1</button><button onclick="score('${c}','perfect',${i})">P${i+1} PERFECT +3</button></div>`).join("")+
+    `<div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','shido')">-1</button><button onclick="score('${c}','shido')">SHIDO +1 OPP</button></div><div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','chui')">-1</button><button onclick="score('${c}','chui')">CHUI +3 OPP</button></div>`;
 }
 function newazaControls(c){
-  return `<button onclick="score('${c}','two')">+2</button><button onclick="score('${c}','three')">+3</button><button onclick="score('${c}','four')">+4</button><button onclick="score('${c}','advantage')">ADV +1</button><button onclick="score('${c}','penalty')">PENALTY</button><button onclick="submission('${c}')">SUBMISSION WIN</button>`;
+  return `<div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','two')">-1</button><button onclick="score('${c}','two')">+2</button></div>
+    <div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','three')">-1</button><button onclick="score('${c}','three')">+3</button></div>
+    <div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','four')">-1</button><button onclick="score('${c}','four')">+4</button></div>
+    <div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','advantage')">-1</button><button onclick="score('${c}','advantage')">ADV +1</button></div>
+    <div class="btn-group"><button class="minus-btn" onclick="removeScore('${c}','penalty')">-1</button><button onclick="score('${c}','penalty')">PENALTY</button></div>
+    <button onclick="submission('${c}')">SUBMISSION WIN</button>`;
 }
 function osaekomiHTML(){
   return `<h3>OSAEKOMI OPTIONS</h3><div class="special-grid">
